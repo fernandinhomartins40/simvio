@@ -60,6 +60,8 @@ jobs:
       - run: npm exec -w @simvio/api -- prisma generate
       - run: npx turbo run typecheck
       - run: npx turbo run test --filter=@simvio/api --filter=@simvio/contracts
+      # Volta para a release anterior do vps-deploy.sh, com docker e curl simulados.
+      - run: bash scripts/testes/vps-deploy.test.sh
 
   build:
     needs: tests

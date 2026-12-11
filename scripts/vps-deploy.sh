@@ -43,15 +43,21 @@ healthy() {
   return 1
 }
 
-"${DC[@]}" up -d --remove-orphans
-if ! healthy; then
+# O "up" fica dentro do if: quando a migração falha ou a api nova não fica saudável, o próprio
+# compose devolve erro ("dependency failed to start"), e com set -e o script saía ali mesmo,
+# sem voltar para a release anterior.
+if ! "${DC[@]}" up -d --remove-orphans || ! healthy; then
   echo "ERRO: a nova versão não ficou saudável." >&2
-  "${DC[@]}" ps
+  "${DC[@]}" ps || true
   "${DC[@]}" logs --tail=40 api worker migrate || true
   # Migrações são só para frente: a versão anterior precisa continuar compatível com o banco.
   if [ -n "$PREVIOUS" ]; then
     echo "Voltando para a release $PREVIOUS."
-    RELEASE="$PREVIOUS" "${DC[@]}" up -d --remove-orphans
+    if RELEASE="$PREVIOUS" "${DC[@]}" up -d --remove-orphans && healthy; then
+      echo "A release $PREVIOUS voltou ao ar." >&2
+    else
+      echo "ERRO: a release $PREVIOUS também não ficou saudável." >&2
+    fi
   fi
   exit 1
 fi
