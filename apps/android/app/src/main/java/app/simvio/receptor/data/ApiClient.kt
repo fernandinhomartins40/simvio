@@ -37,13 +37,20 @@ class ApiClient(private val apiBase: String, private val credential: String? = n
         },
     )
 
+    /** Envio ativo: espera até `waitSeconds` por mensagens da fila deste aparelho. */
+    fun pollOutbound(waitSeconds: Int): JSONObject =
+        request("GET", "/v1/devices/outbound?wait=$waitSeconds", null, auth = true, readTimeoutMs = (waitSeconds + 15) * 1000)
+
+    fun reportOutbound(id: String, status: String, errorCode: String?): JSONObject =
+        post("/v1/devices/outbound/$id/status", JSONObject().put("status", status).apply { errorCode?.let { put("error_code", it) } })
+
     private fun post(path: String, body: JSONObject, auth: Boolean = true) = request("POST", path, body, auth)
 
-    private fun request(method: String, path: String, body: JSONObject?, auth: Boolean): JSONObject {
+    private fun request(method: String, path: String, body: JSONObject?, auth: Boolean, readTimeoutMs: Int = 10_000): JSONObject {
         val conn = (URL(apiBase.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 8_000
-            readTimeout = 10_000
+            readTimeout = readTimeoutMs
             instanceFollowRedirects = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "SimvioReceptor/Android")

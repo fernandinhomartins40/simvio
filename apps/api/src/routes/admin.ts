@@ -441,20 +441,22 @@ export async function adminRoutes(app: FastifyInstance) {
     price_cents: z.number().int().min(0).max(100_000_000),
     max_live_applications: z.number().int().min(0).max(10_000),
     max_devices: z.number().int().min(0).max(10_000),
+    max_sms_per_hour: z.number().int().min(0).max(10_000).optional(),
     active: z.boolean(),
   };
-  const planData = (b: { name: string; price_cents: number; max_live_applications: number; max_devices: number; active: boolean }) => ({
+  const planData = (b: { name: string; price_cents: number; max_live_applications: number; max_devices: number; max_sms_per_hour?: number; active: boolean }) => ({
     name: b.name,
     priceCents: b.price_cents,
     maxLiveApplications: b.max_live_applications,
     maxDevices: b.max_devices,
+    ...(b.max_sms_per_hour !== undefined ? { maxSmsPerHour: b.max_sms_per_hour } : {}),
     active: b.active,
   });
 
   app.get("/v1/admin/plans", async (req) => {
     await adminContext(req);
     const plans = await prisma.plan.findMany({ orderBy: { priceCents: "asc" }, include: { _count: { select: { subscriptions: true } } } });
-    return plans.map((p) => ({ code: p.code, name: p.name, price_cents: p.priceCents, max_live_applications: p.maxLiveApplications, max_devices: p.maxDevices, active: p.active, subscribers: p._count.subscriptions }));
+    return plans.map((p) => ({ code: p.code, name: p.name, price_cents: p.priceCents, max_live_applications: p.maxLiveApplications, max_devices: p.maxDevices, max_sms_per_hour: p.maxSmsPerHour, active: p.active, subscribers: p._count.subscriptions }));
   });
 
   app.post("/v1/admin/plans", async (req) => {
@@ -480,7 +482,7 @@ export async function adminRoutes(app: FastifyInstance) {
       action: "admin.plan_changed",
       targetType: "plan",
       targetId: code,
-      metadata: { before: { name: plan.name, priceCents: plan.priceCents, maxLiveApplications: plan.maxLiveApplications, maxDevices: plan.maxDevices, active: plan.active }, after: planData(body) },
+      metadata: { before: { name: plan.name, priceCents: plan.priceCents, maxLiveApplications: plan.maxLiveApplications, maxDevices: plan.maxDevices, maxSmsPerHour: plan.maxSmsPerHour, active: plan.active }, after: planData(body) },
     });
     return { status: "ok" };
   });

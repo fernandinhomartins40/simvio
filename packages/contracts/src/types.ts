@@ -15,8 +15,14 @@ export const WEBHOOK_EVENT_TYPES = [
   "verification.expired",
   "verification.cancelled",
   "verification.failed",
+  "message.sent",
+  "message.delivered",
+  "message.failed",
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
+
+export const MESSAGE_STATUSES = ["queued", "dispatched", "sent", "delivered", "failed"] as const;
+export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 
 /** Códigos de erro estáveis da API (campo `error.code`). */
 export const ERROR_CODES = [

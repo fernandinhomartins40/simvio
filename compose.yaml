@@ -44,6 +44,8 @@ services:
       SIMVIO_TRUSTED_PROXIES: ${SIMVIO_TRUSTED_PROXIES:-172.16.0.0/12}
     volumes:
       - ./deploy/nginx/simvio.conf.template:/etc/nginx/templates/default.conf.template:ro
+      # APKs enviados pelo GitHub Actions; a VPS só serve, nunca compila.
+      - ./downloads:/usr/share/simvio-downloads:ro
     depends_on:
       web:
         condition: service_healthy

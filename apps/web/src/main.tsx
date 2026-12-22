@@ -23,6 +23,7 @@ const Overview = lazy(() => import("./pages/app/Overview"));
 const Applications = lazy(() => import("./pages/app/Applications"));
 const Devices = lazy(() => import("./pages/app/Devices"));
 const Verifications = lazy(() => import("./pages/app/Verifications"));
+const Messages = lazy(() => import("./pages/app/Messages"));
 const Webhooks = lazy(() => import("./pages/app/Webhooks"));
 const Team = lazy(() => import("./pages/app/Team"));
 const Agents = lazy(() => import("./pages/app/Agents"));
@@ -81,6 +82,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="aplicacoes" element={<Applications />} />
               <Route path="aparelhos" element={<Devices />} />
               <Route path="verificacoes" element={<Verifications />} />
+              <Route path="envios" element={<Messages />} />
               <Route path="avisos" element={<Webhooks />} />
               <Route path="equipe" element={<Team />} />
               <Route path="agentes" element={<Agents />} />

@@ -120,6 +120,70 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+  /v1/messages:
+    post:
+      tags: [Envio de SMS]
+      operationId: createMessage
+      summary: Enviar SMS pelo aparelho do cliente
+      description: |
+        Envio ativo (planos pagos). O Android com o app Simvio Completo busca a mensagem e envia pelo próprio chip.
+        Só celular brasileiro. A mesma `Idempotency-Key` devolve a mensagem já criada (200) em vez de enviar de novo.
+        O texto e o número completo saem do banco assim que o aparelho busca a mensagem.
+        Erros: 402 `plan_limit` (sem plano pago), 503 `receiver_unavailable` (nenhum aparelho pronto para enviar),
+        429 `rate_limited` (cada aparelho tem um máximo de SMS por hora conforme o plano: Essencial 100, Profissional 200, Agência 300; não é para envio em massa).
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to, body]
+              properties:
+                to: { type: string, example: "+5511987654321", description: Celular brasileiro com DDD. }
+                body: { type: string, maxLength: 1600, description: Texto do SMS (mensagens longas vão em partes). }
+                device_id: { type: string, description: Aparelho que deve enviar. Sem ele, usa um aparelho pronto. }
+                reference: { type: string, maxLength: 200, description: Seu identificador, devolvido nos avisos. }
+      responses:
+        "201":
+          description: Mensagem na fila.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "200":
+          description: Repetição com a mesma Idempotency-Key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+    get:
+      tags: [Envio de SMS]
+      operationId: listMessages
+      summary: Listar envios (25 por página, mais recentes primeiro)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [queued, dispatched, sent, delivered, failed] } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: "Página: `items` e `next_cursor`."
+  /v1/messages/{id}:
+    get:
+      tags: [Envio de SMS]
+      operationId: getMessage
+      summary: Consultar envio
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Mensagem.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/verifications/{id}/cancel:
     post:
       tags: [Verificações]
@@ -301,7 +365,7 @@ components:
       enum: [superseded, cancelled_by_integrator, receiver_revoked, receiver_line_changed, null]
     WebhookEventType:
       type: string
-      enum: [verification.verified, verification.expired, verification.cancelled, verification.failed]
+      enum: [verification.verified, verification.expired, verification.cancelled, verification.failed, message.sent, message.delivered, message.failed]
     CreateVerificationRequest:
       type: object
       additionalProperties: false
@@ -378,6 +442,27 @@ components:
         verified_at: { type: [string, "null"], format: date-time }
         failure_reason: { $ref: "#/components/schemas/FailureReason" }
         created_at: { type: string, format: date-time }
+    Message:
+      type: object
+      description: "Avisos automáticos: message.sent, message.delivered, message.failed (com message_id e reference)."
+      properties:
+        id: { type: string }
+        object: { type: string, enum: [message] }
+        status: { type: string, enum: [queued, dispatched, sent, delivered, failed] }
+        to_masked: { type: string }
+        device_id: { type: string }
+        application_id: { type: string }
+        environment: { type: string, enum: [test, live] }
+        reference: { type: string, nullable: true }
+        failure_reason:
+          type: string
+          nullable: true
+          description: "device_unavailable (nenhum aparelho buscou em 1 h), no_confirmation (aparelho não respondeu em 10 min), device:<código do Android>."
+        created_at: { type: string, format: date-time }
+        dispatched_at: { type: string, format: date-time, nullable: true }
+        sent_at: { type: string, format: date-time, nullable: true }
+        delivered_at: { type: string, format: date-time, nullable: true }
+        failed_at: { type: string, format: date-time, nullable: true }
     PublicSession:
       type: object
       required:

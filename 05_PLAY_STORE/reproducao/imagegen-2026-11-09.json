@@ -1,0 +1,5 @@
+{
+  "ferramenta": "image_gen integrada",
+  "uso": "Somente fundo decorativo. Interface vem de capturas reais; ícone e banner usam arquivos oficiais.",
+  "prompt": "Use case: ads-marketing. Create one premium portrait background asset for five coordinated Google Play screenshot cards for the Brazilian SMS verification app Simvio. Canvas portrait 1080x1920. Elegant deep petroleum #073E42, subtle flowing sculptural ribbons along the outer edges, lime #C6F36A accents, soft mineral #F3F7F3 reflections. Refined professional Brazilian SaaS visual identity, high contrast, gentle studio lighting, understated dimensional material. Composition: top 17% mostly clean petroleum for later typesetting. Central rectangle x=100..980 y=350..1850 almost uniform petroleum and free of objects, reserved for a real screenshot to be placed later. Decorative curves confined to extreme side edges, small lime glow in lower corners, absolutely no clutter. No text, no letters, no logos, no symbols, no phones, no screens, no interface, no watermark. This is a background only; official branding and actual app screenshots will be composited deterministically afterward."
+}

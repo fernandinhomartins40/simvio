@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Link } from "react-router";
-import { CheckCircle2, Plus, Smartphone } from "lucide-react";
+import { CheckCircle2, Download, Plus, Send, Smartphone } from "lucide-react";
 import { deviceHealthStatus, EmptyState, LoadError, Loading, PageHeader, StatusBadge, type Tone } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Card, Notice } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { Field, FormError } from "@/components/ui/form";
 import { useOrg } from "@/layouts/AppShell";
 import { useAction } from "@/lib/action";
+import { APK_COMPLETO, APK_RECEPTOR } from "@/lib/downloads";
 import { dateTime, relative } from "@/lib/format";
 import { panel, patch, post, useResource } from "@/lib/session";
 import type { Device, LineStatus, Pairing } from "@/lib/types";
@@ -34,6 +35,18 @@ export default function DevicesPage() {
         description="Androids com o seu chip que recebem os SMS dos usuários."
         action={canEdit && <Button onClick={() => setPairing(true)}><Plus aria-hidden /> Conectar aparelho</Button>}
       />
+      <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold">Baixar o app para Android</h2>
+          <p className="text-[15px] text-petroleo-soft">
+            <strong>Simvio</strong> só recebe as verificações. <strong>Simvio Completo</strong> também envia SMS pela API (planos pagos) e é instalado fora da Play Store.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><a href={APK_RECEPTOR} download><Download aria-hidden /> Simvio</a></Button>
+          <Button asChild><a href={APK_COMPLETO} download><Download aria-hidden /> Simvio Completo</a></Button>
+        </div>
+      </Card>
       {loading && !data && <Loading />}
       {error && !data && <LoadError error={error} onRetry={reload} />}
       {data?.length === 0 && (
@@ -63,6 +76,9 @@ export default function DevicesPage() {
                 </div>
               ) : (
                 d.status === "active" && <p className="text-[15px]">Número do chip ainda não cadastrado no app.</p>
+              )}
+              {d.outbound_connected && (
+                <p className="flex items-center gap-2 text-[15px] font-semibold"><Send className="size-4" aria-hidden /> Pronto para enviar SMS</p>
               )}
               <p className="text-sm text-petroleo-soft">Último contato do app {relative(d.last_seen_at)}</p>
               <Button variant="outline" className="mt-auto self-start" onClick={() => setOpenId(d.id)}>Detalhes</Button>

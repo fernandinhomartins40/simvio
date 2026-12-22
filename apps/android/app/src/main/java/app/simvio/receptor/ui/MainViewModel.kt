@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.simvio.receptor.Outbound
 import app.simvio.receptor.data.ActivityEntry
 import app.simvio.receptor.data.ApiClient
 import app.simvio.receptor.data.ApiException
@@ -119,6 +120,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         store.lastContactAt = System.currentTimeMillis()
         store.addActivity("delivered", "Aparelho conectado à Simvio")
         Work.scheduleHeartbeat(getApplication())
+        Outbound.start(getApplication())
         withContext(Dispatchers.Main) { paired = true }
         loadState()
     }

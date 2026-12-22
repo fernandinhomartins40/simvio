@@ -39,6 +39,18 @@ android {
         }
     }
 
+    // play: app da Play Store (só recebe). completo: APK baixado pelo painel, com envio ativo de SMS.
+    flavorDimensions += "distribuicao"
+    productFlavors {
+        create("play") {
+            dimension = "distribuicao"
+        }
+        create("completo") {
+            dimension = "distribuicao"
+            applicationId = "br.com.simvio.completo"
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"

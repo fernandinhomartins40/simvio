@@ -1,54 +1,64 @@
-# Simvio Receptor — imagens para Google Play
+# Simvio — imagens para Google Play
 
-Pacote preparado em 7 de novembro de 2026. Idioma: português do Brasil.
-
-## Local permanente no repositório
-
-Esta pasta, `05_PLAY_STORE/`, reúne os materiais aprovados e está incluída no índice do Git, fora das regras de ignore. Para usar em outras sessões neste workspace, abra diretamente `05_PLAY_STORE/prontos-upload/`; não é necessário baixar ou extrair ZIP.
-
-Os originais gerados, capturas reais, referências oficiais, prompts e scripts estão preservados nesta pasta. A exportação usa somente os arquivos locais em `originais-gerados/` e `capturas-reais/`, sem depender do cache do Codex ou de arquivos de outra sessão. Com Python e Pillow disponíveis, execute a partir da raiz do projeto:
-
-```powershell
-python 05_PLAY_STORE/reproducao/exportar.py
-```
-
-Não é necessário iniciar emulador, ADB ou API de demonstração para reutilizar ou reexportar as imagens. Para levar os materiais a outro checkout ou computador pelo Git, esta pasta deve fazer parte do commit e da sincronização do repositório.
+Pacote atualizado em 9 de novembro de 2026, em português do Brasil. Sete PNGs finais em `prontos-upload/`; visão conjunta em `previa.png`.
 
 ## Arquivos de publicação
 
-Use os PNGs de `prontos-upload/`, na ordem numérica. O ícone tem 512 × 512 px, PNG RGBA de 32 bits e menos de 1 MB. O banner tem 1024 × 500 px, PNG RGB de 24 bits. As quatro apresentações de telas têm 1080 × 1920 px, PNG RGB, sem transparência. Todos os arquivos exportados incluem perfil sRGB.
+| Arquivo | Dimensões | Conteúdo |
+| --- | --- | --- |
+| `01-icone-512x512.png` | 512 × 512 | Símbolo oficial sobre petróleo |
+| `02-banner-1024x500.png` | 1024 × 500 | Marca oficial e “Confirme números de celular por SMS.” |
+| `03-conectar-1080x1920.png` | 1080 × 1920 | Pareamento com o endereço de produção |
+| `04-ativacao-1080x1920.png` | 1080 × 1920 | Divulgação do uso do SMS e botão de consentimento |
+| `05-inicio-1080x1920.png` | 1080 × 1920 | Todos os indicadores verdes, incluindo “App de SMS padrão” |
+| `06-atividade-1080x1920.png` | 1080 × 1920 | Registro real do pareamento e do SMS de teste |
+| `07-ajustes-1080x1920.png` | 1080 × 1920 | Versão 1.0.0 e “Política de privacidade” |
 
-As peças de telas combinam fundos produzidos pela ferramenta integrada de geração de imagens com capturas inteiras do aplicativo Android em execução no emulador. A composição preserva a interface e a logo exibidas pelo app; aplica somente redução proporcional e posicionamento sobre o fundo. Não são interfaces imaginadas pela IA. Os arquivos sem composição ficam em `capturas-reais/`.
+Use as cinco peças de telas na ordem numérica. O ícone é PNG RGBA e tem menos de 1 MB; os demais arquivos são PNG RGB. Todos incluem perfil sRGB. O relatório `revisao/validacao-tecnica.json` confirma dimensões, modo, tamanho e pacote completo.
 
-## Identidade analisada
+## Origem do app
 
-- Petróleo: `#073E42`; lima: `#C6F36A`; mineral: `#F3F7F3`; branco: `#FFFFFF`; texto secundário: `#3D6467`.
-- Marca corrente: `01_IDENTIDADE_VISUAL/07-logo-petroleo-lima-original.png` e símbolo `08-simbolo-petroleo-lima-original.png`. Variante branca/lima usada como referência do ícone.
-- Tipografia da aplicação web: **Plus Jakarta Sans Variable**, confirmada em `apps/web/src/index.css` e `apps/web/package.json`. Títulos fortes, espaçamento generoso, ponto final lima e linguagem direta.
-- O Android usa os mesmos tokens de cor, mas `ui/theme/Theme.kt` ainda não declara Plus Jakarta Sans. As capturas preservam a tipografia real do APK. A geração das artes foi orientada por Plus Jakarta Sans e pelas referências visuais; texto gerado é rasterizado, sem fonte editável ou garantia de correspondência tipográfica matemática.
+Capturas do app Android nativo, **release assinado**, versão 1.0.0, código 6. Origem: [run 42504032760](https://github.com/fernandinhomartins40/simvio/actions/runs/42504032760), commit `d6d86c2b452153c5831c2564e94ecc783e08c7e3`, concluído em 8 de novembro de 2026. Confirmado como último run bem-sucedido do workflow no momento da captura.
 
-O ícone e o banner foram gerados com os arquivos oficiais como referência de marca, sem propor uma nova logo. A fidelidade foi revisada visualmente; geração raster não equivale à aplicação determinística dos pixels originais. Os arquivos originais da marca permanecem intactos no projeto.
+O workflow guarda somente o AAB como artefato, baixado com `gh run download`. O APK assinado foi baixado da release publicada pelo mesmo run às 17:17:46 UTC. A assinatura foi validada com `apksigner`; o aplicativo instalado não possui flag de debug. Nenhuma compilação local ou na VPS foi executada.
 
-## Procedência e dados de demonstração
+SHA-256 do APK: `b448b18e735473e6f422b6ead712c6e2df44fbbd574ce25d0635e30e628102d0`.
 
-O APK debug foi compilado do projeto com `assembleDebug`. As telas foram capturadas em emulador Android, com resolução de 1080 × 1920. Uma API de demonstração exclusivamente local fornece pareamento e estado de linha fictícios; não há acesso a clientes, contas ou números reais. SMS de teste são entregues pelo console do emulador para exercitar o fluxo real do receptor. Estes exemplos demonstram a interface; não constituem validação de SMS em operadora física.
+## Capturas e validação em produção
 
-Durante a captura foi encontrado e corrigido um fechamento da aba Atividade: `DateUtils.formatDateTime` recebia contexto nulo. A chamada em `Screens.kt` agora utiliza `LocalContext.current`. A compilação e a navegação real da aba foram usadas para validar a correção.
+Emulador Android 35 com janela visível, resolução de captura 1080 × 1920, idioma/região `pt-BR` e fuso `America/Sao_Paulo`. Densidade 360 na tela Conectar e 320 nas demais, para acomodar a divulgação e os indicadores. Relógio e ícones do sistema foram ocultados pelo comando nativo `cmd statusbar send-disable-flag system-icons clock notification-icons`; não há barra de debug nem retoque de texto da interface.
 
-O script `reproducao/demo_api.py` documenta os dados de demonstração. Os prompts completos estão em `reproducao/prompts.json`. O script `reproducao/exportar.py` registra a exportação e composição; `revisao/validacao-tecnica.json` registra dimensões, modo de cor, tamanho e perfil dos PNGs. Os resultados integrais da ferramenta de geração ficam em `originais-gerados/`.
+O código temporário foi fornecido pelo responsável pela conta de revisão e usado uma vez no APK. O app foi pareado com `https://simvio.com.br/api`, definido como app de SMS padrão e teve a linha validada pela produção. Números brasileiros fictícios: linha `+55 11 90000-0000` e origem do teste `+55 11 90000-0001`. O SMS foi entregue pelo console com `adb emu sms send`, usando a mensagem exata exibida pelo fluxo nativo. Nenhum SMS foi enviado a uma operadora física.
 
-## Especificações oficiais consultadas
+O Início mostra Internet, App de SMS padrão, Linha validada, Fila de envio e Bateria em verde. A exceção de otimização de bateria foi configurada apenas para esse app no emulador. Atividade contém os eventos reais de conexão e teste, com horário brasileiro. Ajustes contém a política de privacidade e a versão do release, sem o antigo controle de troca do app de SMS padrão.
 
-- [Recursos gráficos da ficha — Google Play Console](https://support.google.com/googleplay/android-developer/answer/9866151?hl=pt-BR): ícone 512 × 512; feature graphic 1024 × 500; mínimo de duas capturas, recomendadas quatro em 1080 × 1920. Capturas devem apresentar a experiência real. Textos promocionais devem ser breves e secundários à interface.
-- [Design de ícones — Android Developers](https://developer.android.com/distribute/google-play/resources/icon-design-specifications): arquivo quadrado completo, sRGB, sem arredondamento ou sombra externa previamente aplicados. A loja aplica sua própria máscara.
+A ativação foi capturada no fluxo real da atividade principal com o aparelho conectado. Para recapturá-la após a validação, o papel de SMS foi retirado temporariamente no emulador e depois restaurado pelo seletor nativo. O teste e o vínculo com a produção permaneceram reais. Não houve mocks, API de demonstração, preenchimento artificial do estado interno ou alteração do APK.
 
-O projeto não declara suporte a Android TV, Wear OS ou Automotive; seus materiais específicos não integram este pacote. Vídeo promocional é opcional e não é uma imagem estática.
+As capturas integrais estão em `capturas-reais/01-conectar.png`, `02-ativacao.png`, `03-inicio-release.png`, `04-atividade-release.png` e `05-ajustes-release.png`. Somente esses arquivos participam da exportação atual. Falhas transitórias de renderização e alertas do Android foram resolvidos antes das capturas finais e não constam nas peças.
 
-## Textos alternativos sugeridos
+## ImageGen e marca oficial
 
-1. Ícone: Símbolo oficial da Simvio em branco e lima sobre fundo petróleo.
-2. Banner: Simvio Receptor: use seu Android para receber mensagens SMS de verificação.
-3. Conectar: Tela de pareamento do Android com o painel Simvio por QR ou código.
-4. Início: Estado da linha receptora, conexão, permissão de SMS e fila de envio.
-5. Atividade: Registro de mensagens de verificação recebidas e encaminhadas pelo aparelho.
-6. Ajustes: Configurações da conexão, linha e funcionamento do Android receptor.
+Cada uma das cinco artes de telas foi gerada pela ferramenta integrada ImageGen com seu print atual e a arte da sessão de 7 de novembro como referência de estilo: petróleo, título branco grande, print central e legenda no rodapé. Os prompts e entradas estão em `reproducao/imagegen-prints-2026-11-09.json`. As saídas integrais estão em `originais-gerados/2026-11-09-*-imagegen.png`.
+
+Depois da geração, a região inteira da interface recebeu novamente o raster original do print, reduzido proporcionalmente. Isso preserva os textos, botões, dados e a marca real do app sem depender da interpretação do ImageGen. Não há interfaces desenhadas pela IA nos PNGs finais.
+
+Ícone e banner são determinísticos, montados com `01_IDENTIDADE_VISUAL/01-simbolo-branco-lima.png` e `02-logo-branco-lima.png`. Só foi removida margem praticamente transparente; forma, cores e proporções da marca foram preservadas. Paleta: petróleo `#073E42`, lima `#C6F36A`, mineral `#F3F7F3`. Nenhum material histórico foi utilizado. O banner usa tipografia Segoe UI do Windows.
+
+## Reprodução
+
+Com Python e Pillow, na raiz do projeto:
+
+```powershell
+python 05_PLAY_STORE/reproducao/exportar.py
+python 05_PLAY_STORE/reproducao/empacotar.py
+```
+
+O primeiro comando gera os sete PNGs, a prévia e o relatório. O segundo cria o ZIP e recusa pacotes incompletos. Reexportar não inicia emulador, ADB, navegador ou servidor. As artes e capturas anteriores não são usadas; o material substituído foi preservado em `output/play-store/2026-11-09/anteriores/`.
+
+## Encerramento
+
+Foi tocado “Desconectar este aparelho”, seguido de “Desconectar” na confirmação. O retorno à tela Conectar foi verificado, liberando o vínculo da conta de revisão. Evidência em `revisao/desconectado-2026-11-09.png`.
+
+Não houve login do assistente no navegador: o responsável forneceu apenas o código temporário. Nenhuma senha foi recebida, gravada ou alterada; não foi aberta sessão autenticada de navegador pelo assistente.
+
+Emulador, QEMU, ADB, netsimd e crashpad iniciados nesta sessão foram encerrados. Nenhum daemon Gradle ou servidor Python/Node foi iniciado. Navegadores normais, Docker e serviços de outros projetos foram preservados. O resultado final de `tasklist` está em `revisao/processos-2026-11-09.txt`. Nenhum commit foi feito.

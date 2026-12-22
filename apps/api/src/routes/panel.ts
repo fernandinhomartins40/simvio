@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Environment, Role } from "@prisma/client";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { ENVIRONMENTS, ROLES } from "@simvio/contracts";
+import { ENVIRONMENTS, MESSAGE_STATUSES, ROLES } from "@simvio/contracts";
 import { config, isProduction } from "../config.js";
 import { prisma } from "../db.js";
 import { audit, type Actor } from "../lib/audit.js";
@@ -18,6 +18,7 @@ import { createApiKey, revokeApiKey } from "../modules/apikeys.js";
 import { deviceHealth, smsPermissionDenied } from "../modules/devices/health.js";
 import { createPairing, revokeDevice } from "../modules/devices/service.js";
 import { billingEnabled, cancelBilling, checkout, OVERDUE_GRACE_MS, syncBilling } from "../modules/billing.js";
+import { connectedSince, createMessage, listMessages, sendingEnabled, serializeMessage } from "../modules/messages.js";
 import { getEntitlements } from "../modules/plans.js";
 import { createVerification, serializeVerification } from "../modules/verifications/service.js";
 import { redeliver } from "../modules/webhooks/delivery.js";
@@ -262,12 +263,44 @@ export async function listDevices(orgId: string) {
     status: d.status,
     health: deviceHealth(d),
     last_seen_at: d.lastSeenAt?.toISOString() ?? null,
+    outbound_connected: d.status === "active" && !!d.outboundSeenAt && d.outboundSeenAt > connectedSince(),
     paired_at: d.pairedAt.toISOString(),
     diagnostics: d.diagnostics,
     line: d.line
       ? { phone_number: d.line.phoneE164, status: d.line.status, verified_at: d.line.verifiedAt?.toISOString() ?? null }
       : null,
   }));
+}
+
+export const messageFilter = z.object({
+  status: z.enum(MESSAGE_STATUSES).optional(),
+  environment: environment.optional(),
+  application_id: z.string().max(64).optional(),
+  cursor: z.string().max(64).optional(),
+});
+
+export const panelMessage = z.object({
+  to: z.string().min(8).max(25),
+  body: z.string().trim().min(1).max(1600),
+  device_id: z.string().max(64).optional(),
+});
+
+/** Situação do envio ativo e histórico (telefone mascarado; o texto não fica guardado). */
+export async function messagesOverview(orgId: string, q: z.infer<typeof messageFilter>) {
+  const [sending, connected, list] = await Promise.all([
+    sendingEnabled(orgId),
+    prisma.device.count({ where: { organizationId: orgId, status: "active", outboundSeenAt: { gt: connectedSince() } } }),
+    listMessages({ organizationId: orgId, status: q.status, environment: q.environment, applicationId: q.application_id }, q.cursor),
+  ]);
+  return { sending_enabled: sending.enabled, sms_per_hour: sending.smsPerHour, connected_devices: connected, ...list };
+}
+
+/** Envio pelo painel ou pelo agente de IA, em nome de uma aplicação. */
+export async function sendMessageAs(orgId: string, appId: string, env: Environment, body: z.infer<typeof panelMessage>) {
+  const target = await findApp(orgId, appId);
+  if (env === "live" && !target.liveEnabled) throw invalid("Habilite produção nesta aplicação antes de enviar em produção.");
+  const { message } = await createMessage({ organizationId: orgId, applicationId: appId, environment: env }, { ...body, reference: `painel-${randomUUID()}` });
+  return serializeMessage(message);
 }
 
 export async function listVerifications(orgId: string, q: VerificationFilter) {
@@ -530,6 +563,21 @@ export async function panelRoutes(app: FastifyInstance) {
     return listVerifications(orgId, parse(verificationFilter, req.query));
   });
 
+  // ------------------------------------------------------------------ envio ativo
+
+  app.get("/v1/orgs/:orgId/messages", async (req) => {
+    const { orgId } = await orgContext(req);
+    return messagesOverview(orgId, parse(messageFilter, req.query));
+  });
+
+  // SMS real pelo chip do aparelho conectado; o ambiente só separa histórico e avisos.
+  app.post("/v1/orgs/:orgId/applications/:id/messages", { config: limit(20) }, async (req, reply) => {
+    const { orgId } = await orgContext(req, "developer");
+    const body = parse(panelMessage.extend({ environment: environment.default("test") }), req.body);
+    const { environment: env, ...msg } = body;
+    return reply.code(201).send(await sendMessageAs(orgId, (req.params as { id: string }).id, env, msg));
+  });
+
   // ------------------------------------------------------------------ equipe
 
   app.get("/v1/orgs/:orgId/members", async (req) => {
@@ -615,9 +663,9 @@ export async function panelRoutes(app: FastifyInstance) {
       plan_code: ent.planCode,
       plan_name: ent.planName,
       status: ent.status,
-      limits: { live_applications: ent.maxLiveApplications, devices: ent.maxDevices },
+      limits: { live_applications: ent.maxLiveApplications, devices: ent.maxDevices, sms_per_hour: ent.maxSmsPerHour },
       usage: { live_applications: liveApps, devices },
-      plans: plans.map((p) => ({ code: p.code, name: p.name, price_cents: p.priceCents, live_applications: p.maxLiveApplications, devices: p.maxDevices })),
+      plans: plans.map((p) => ({ code: p.code, name: p.name, price_cents: p.priceCents, live_applications: p.maxLiveApplications, devices: p.maxDevices, sms_per_hour: p.maxSmsPerHour })),
       billing: {
         enabled: billingEnabled(),
         active: !!org.asaasSubscriptionId,

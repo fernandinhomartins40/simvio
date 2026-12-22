@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useSession } from "@/lib/session";
 
-// Publicado pelo workflow android-apk.yml.
-const APK_URL = "https://github.com/fernandinhomartins40/simvio/releases/download/receptor/simvio-receptor.apk";
+import { APK_RECEPTOR as APK_URL } from "@/lib/downloads";
 
 /** Planos de referência do PRD (§ planos). Sem cotas de mensagens: a cobrança é só a mensalidade. */
 export const PLANS = [

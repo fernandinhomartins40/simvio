@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { config } from "../../config.js";
 import { prisma } from "../../db.js";
+import { expireStaleMessages } from "../messages.js";
 import { purgeExpiredData } from "../retention.js";
 import { expireDueVerifications } from "../verifications/service.js";
 import { deliverDue, fanOutOutbox } from "../webhooks/delivery.js";
@@ -18,7 +19,7 @@ let running = true;
 let lastPurge = 0;
 
 export async function tick() {
-  const expired = await expireDueVerifications();
+  const expired = (await expireDueVerifications()) + (await expireStaleMessages());
   const fanned = await fanOutOutbox();
   const delivered = await deliverDue();
   if (Date.now() - lastPurge > 3600_000) {

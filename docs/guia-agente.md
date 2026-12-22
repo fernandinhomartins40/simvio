@@ -1,6 +1,9 @@
 # Guia para agentes de IA: integrar a Simvio
 
-A Simvio verifica celulares por SMS reverso: o usuário envia um SMS do próprio número para um Android receptor, e a Simvio confirma. A Simvio nunca envia código por SMS.
+A Simvio tem dois modos:
+
+- **Verificação (passivo):** o usuário envia um SMS do próprio número para um Android receptor, e a Simvio confirma.
+- **Envio de SMS (ativo, planos pagos):** a aplicação pede pela API e o Android do cliente, com o app **Simvio Completo**, envia o SMS pelo próprio chip.
 
 ## Ordem de configuração
 
@@ -19,6 +22,16 @@ A Simvio verifica celulares por SMS reverso: o usuário envia um SMS do próprio
 3. Ao receber o aviso `verification.verified`, o servidor confere a assinatura, ignora `event_id` repetido e confirma com `GET /api/v1/verifications/{id}` antes de liberar o usuário.
 
 A chave `sk_` fica só no servidor. Nunca coloque essa chave em código de navegador ou aplicativo.
+
+## Envio de SMS (ativo)
+
+1. A pessoa baixa o **Simvio Completo** no painel (Aparelhos ou Envio de SMS), instala no Android (fora da Play Store), conecta pelo código de pareamento e define como app de SMS padrão. O aparelho fica na tomada, com internet.
+2. `consultar_envios` mostra se o plano libera o envio e quantos aparelhos estão prontos para enviar.
+3. `enviar_sms` envia um SMS real (avise o usuário antes: a operadora pode cobrar).
+4. No servidor do cliente: `POST /api/v1/messages` com `{"to": "+5511987654321", "body": "texto"}`, `Authorization: Bearer sk_...` e `Idempotency-Key` (a mesma chave nunca envia duas vezes). Só celular brasileiro. Consulte com `GET /api/v1/messages/{id}`.
+5. Situações: `queued` (na fila), `dispatched` (no aparelho), `sent` (enviado), `delivered` (entregue), `failed` (falhou, com `failure_reason`). Os avisos automáticos `message.sent`, `message.delivered` e `message.failed` trazem `message_id` e `reference`.
+
+Sem aparelho pronto para enviar, a API responde 503 `receiver_unavailable`. Sem plano pago, 402 `plan_limit`. Cada aparelho envia um número máximo de SMS por hora definido pelo plano (Essencial 100, Profissional 200, Agência 300) (429 `rate_limited`): o envio é para mensagens avulsas, como avisos e códigos, não para disparo em massa. O texto do SMS não fica guardado: sai do banco quando o aparelho busca a mensagem.
 
 ## Assinatura dos avisos automáticos
 

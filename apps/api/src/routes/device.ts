@@ -10,6 +10,7 @@ import {
   revokeDevice,
 } from "../modules/devices/service.js";
 import { noStore, parse } from "../lib/http.js";
+import { pollOutbound, reportStatus } from "../modules/messages.js";
 
 const pairSchema = z.object({
   code: z.string().min(8).max(32),
@@ -93,6 +94,34 @@ export async function deviceRoutes(app: FastifyInstance) {
     noStore(reply);
     return { status: "revoked" };
   });
+
+  // Envio ativo (app Simvio Completo): consulta longa da fila. Espera até `wait` segundos por mensagens.
+  app.get(
+    "/v1/devices/outbound",
+    { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      const device = await authenticateDevice(req.headers.authorization);
+      const { wait } = parse(z.object({ wait: z.coerce.number().int().min(0).max(25).default(25) }), req.query);
+      noStore(reply);
+      const messages = await pollOutbound(device, wait, () => req.raw.destroyed || reply.raw.destroyed);
+      return { messages };
+    },
+  );
+
+  app.post(
+    "/v1/devices/outbound/:id/status",
+    { config: { rateLimit: { max: 600, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      const device = await authenticateDevice(req.headers.authorization);
+      const { id } = parse(z.object({ id: z.string().min(1).max(64) }), req.params);
+      const body = parse(
+        z.object({ status: z.enum(["sent", "delivered", "failed"]), error_code: z.string().regex(/^[a-z0-9_-]{1,40}$/i).optional() }),
+        req.body,
+      );
+      noStore(reply);
+      return reportStatus(device, id, body.status, body.error_code);
+    },
+  );
 
   app.post(
     "/v1/device-events",

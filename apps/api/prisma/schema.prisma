@@ -67,6 +67,14 @@ enum DeliveryStatus {
   failed
 }
 
+enum MessageStatus {
+  queued
+  dispatched
+  sent
+  delivered
+  failed
+}
+
 enum EmailTokenPurpose {
   verify_email
   reset_password
@@ -150,6 +158,7 @@ model Organization {
   receiverLines  ReceiverLine[]
   pairings       PairingSession[]
   verifications  Verification[]
+  messages       OutboundMessage[]
   deviceEvents   DeviceEvent[]
   webhooks       WebhookEndpoint[]
   outboxEvents   OutboxEvent[]
@@ -209,6 +218,7 @@ model Application {
   organization  Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   apiKeys       ApiKey[]
   verifications Verification[]
+  messages      OutboundMessage[]
   webhooks      WebhookEndpoint[]
 
   // Permite FKs compostas que impedem associação cruzada entre organizações.
@@ -273,6 +283,8 @@ model Device {
   pairedAt         DateTime     @default(now())
   revokedAt        DateTime?
   lastSeenAt       DateTime?
+  // Última consulta da fila de envio (só o app "Simvio Completo" consulta): indica envio ativo conectado.
+  outboundSeenAt   DateTime?
   // Último diagnóstico enviado pelo app: permissões, fila, otimização de bateria etc.
   diagnostics      Json?
   createdAt        DateTime     @default(now())
@@ -280,6 +292,7 @@ model Device {
   organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   line          ReceiverLine?
   verifications Verification[]
+  messages      OutboundMessage[]
   events        DeviceEvent[]
 
   @@unique([id, organizationId])
@@ -366,6 +379,40 @@ model Verification {
   @@index([applicationId, environment, reference])
   @@index([status, expiresAt])
   @@index([phoneDigest, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Envio ativo: SMS que o aparelho do cliente envia a pedido da API (só planos pagos).
+
+model OutboundMessage {
+  id             String        @id @default(cuid())
+  organizationId String
+  applicationId  String
+  environment    Environment
+  deviceId       String
+  reference      String?
+  idempotencyKey String?
+  // Destino e texto cifrados só até o aparelho buscar a mensagem; depois fica apenas o número mascarado.
+  toEnc          String?
+  bodyEnc        String?
+  toMasked       String
+  status         MessageStatus @default(queued)
+  failureReason  String?
+  dispatchedAt   DateTime?
+  sentAt         DateTime?
+  deliveredAt    DateTime?
+  failedAt       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  application  Application  @relation(fields: [applicationId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  device       Device       @relation(fields: [deviceId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@unique([applicationId, environment, idempotencyKey])
+  @@index([deviceId, status, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([status, createdAt])
 }
 
 model IdempotencyRecord {
@@ -495,6 +542,8 @@ model Plan {
   priceCents         Int
   maxLiveApplications Int
   maxDevices         Int
+  /// SMS por hora que cada aparelho pode enviar (envio ativo).
+  maxSmsPerHour      Int      @default(100)
   active             Boolean  @default(true)
   createdAt          DateTime @default(now())
 

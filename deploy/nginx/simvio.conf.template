@@ -84,6 +84,19 @@ server {
         return 308 /api/;
     }
 
+    # APKs gerados pelo GitHub Actions (android-apk.yml) e copiados para /opt/simvio/downloads na VPS.
+    location /downloads/ {
+        alias /usr/share/simvio-downloads/;
+        types {
+            application/vnd.android.package-archive apk;
+            text/plain sha256;
+        }
+        default_type application/octet-stream;
+        add_header Cache-Control "no-cache" always;
+        add_header Content-Disposition "attachment" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
     # Página pública de verificação: o token na URL nunca vaza por Referer.
     location /v/ {
         proxy_pass http://simvio_web;

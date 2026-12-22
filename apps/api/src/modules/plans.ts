@@ -3,16 +3,16 @@ import { OVERDUE_GRACE_MS } from "./billing.js";
 
 /** Planos de referência do PRD §3 (sujeitos a validação comercial). */
 export const DEFAULT_PLANS = [
-  { code: "essencial", name: "Essencial", priceCents: 7900, maxLiveApplications: 1, maxDevices: 1 },
-  { code: "profissional", name: "Profissional", priceCents: 17900, maxLiveApplications: 5, maxDevices: 2 },
-  { code: "agencia", name: "Agência", priceCents: 39900, maxLiveApplications: 20, maxDevices: 5 },
+  { code: "essencial", name: "Essencial", priceCents: 7900, maxLiveApplications: 1, maxDevices: 1, maxSmsPerHour: 100 },
+  { code: "profissional", name: "Profissional", priceCents: 17900, maxLiveApplications: 5, maxDevices: 2, maxSmsPerHour: 200 },
+  { code: "agencia", name: "Agência", priceCents: 39900, maxLiveApplications: 20, maxDevices: 5, maxSmsPerHour: 300 },
 ] as const;
 
 /**
  * Sem assinatura ativa a organização fica em sandbox: pode testar (ambiente de teste e um
  * aparelho), mas não habilita produção. A assinatura vem do Asaas ou é definida à mão pela administração.
  */
-export const SANDBOX_ENTITLEMENTS = { maxLiveApplications: 0, maxDevices: 1 };
+export const SANDBOX_ENTITLEMENTS = { maxLiveApplications: 0, maxDevices: 1, maxSmsPerHour: 0 };
 
 export interface Entitlements {
   planCode: string | null;
@@ -20,6 +20,7 @@ export interface Entitlements {
   status: "sandbox" | "active" | "suspended" | "cancelled";
   maxLiveApplications: number;
   maxDevices: number;
+  maxSmsPerHour: number;
 }
 
 export async function getEntitlements(organizationId: string, tx: Tx = prisma): Promise<Entitlements> {
@@ -47,6 +48,7 @@ export async function getEntitlements(organizationId: string, tx: Tx = prisma): 
     status: suspended ? "suspended" : sub.status,
     maxLiveApplications: sub.plan.maxLiveApplications,
     maxDevices: sub.plan.maxDevices,
+    maxSmsPerHour: sub.plan.maxSmsPerHour,
   };
 }
 

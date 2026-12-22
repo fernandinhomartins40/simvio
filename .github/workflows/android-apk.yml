@@ -1,8 +1,10 @@
-name: APK e AAB do receptor Android
+name: APKs e AAB do app Android
 
-# Roda em paralelo ao deploy, só quando o app muda. O APK assinado fica sempre no mesmo endereço
-# (release "receptor"), usado pelo link da página inicial. O AAB da Play Store fica como artefato
-# da execução (não é público). Nada disso toca a VPS.
+# Roda sozinho a cada mudança no app. Compila aqui no GitHub (nunca na VPS):
+#   - simvio-receptor.apk  (versão "play": só recebe; a mesma do AAB da Play Store)
+#   - simvio-completo.apk  (versão "completo": recebe e envia SMS; baixada pelo painel)
+# Os dois APKs vão para a VPS (/opt/simvio/downloads, servidos em /downloads/) e para a release
+# "receptor" do GitHub como cópia de segurança. O AAB fica como artefato da execução (não é público).
 
 "on":
   push:
@@ -33,7 +35,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Testar e gerar APK e AAB assinados
+      - name: Testar e gerar APKs e AAB assinados
         env:
           SIMVIO_KEYSTORE_BASE64: ${{ secrets.SIMVIO_KEYSTORE_BASE64 }}
           SIMVIO_KEYSTORE_PASSWORD: ${{ secrets.SIMVIO_KEYSTORE_PASSWORD }}
@@ -43,11 +45,15 @@ jobs:
         run: |
           export SIMVIO_KEYSTORE_FILE="$RUNNER_TEMP/simvio-release.jks"
           printf '%s' "$SIMVIO_KEYSTORE_BASE64" | base64 -d > "$SIMVIO_KEYSTORE_FILE"
-          ./gradlew --no-daemon testDebugUnitTest assembleRelease bundleRelease
+          ./gradlew --no-daemon testPlayDebugUnitTest assemblePlayRelease assembleCompletoRelease bundlePlayRelease
           tools=("$ANDROID_HOME"/build-tools/*)
-          "${tools[-1]}/apksigner" verify app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk simvio-receptor.apk
-          cp app/build/outputs/bundle/release/app-release.aab simvio-receptor-$SIMVIO_VERSION_CODE.aab
+          cp app/build/outputs/apk/play/release/app-play-release.apk simvio-receptor.apk
+          cp app/build/outputs/apk/completo/release/app-completo-release.apk simvio-completo.apk
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab simvio-receptor-$SIMVIO_VERSION_CODE.aab
+          for apk in simvio-receptor.apk simvio-completo.apk; do
+            "${tools[-1]}/apksigner" verify "$apk"
+            sha256sum "$apk" | cut -d' ' -f1 > "$apk.sha256"
+          done
 
       - name: Guardar o AAB para a Play Store
         uses: actions/upload-artifact@v4
@@ -56,10 +62,29 @@ jobs:
           path: apps/android/simvio-receptor-*.aab
           retention-days: 30
 
-      - name: Publicar no endereço fixo
+      - name: Enviar para a VPS (servidos em /downloads/)
+        # Mesma chave liga/desliga do deploy.yml.
+        if: vars.SIMVIO_DEPLOY_ENABLED == 'true'
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          DIR: /opt/simvio/downloads
+          FILES: simvio-receptor.apk simvio-completo.apk simvio-receptor.apk.sha256 simvio-completo.apk.sha256
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh "$TARGET" "mkdir -p $DIR && chmod 755 $DIR"
+          # Envia com nome temporário e troca de uma vez: quem está baixando nunca recebe arquivo pela metade.
+          for f in $FILES; do scp -q "$f" "$TARGET:$DIR/.$f.tmp"; done
+          ssh "$TARGET" "cd $DIR && for f in $FILES; do chmod 644 .\$f.tmp && mv -f .\$f.tmp \$f; done"
+
+      - name: Cópia na release do GitHub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view receptor >/dev/null 2>&1 || gh release create receptor \
-            --title "App receptor Android" --notes "Versão mais recente do app receptor do Simvio." --latest=false
-          gh release upload receptor simvio-receptor.apk --clobber
+            --title "App Android" --notes "Versões mais recentes dos apps Android do Simvio." --latest=false
+          gh release upload receptor simvio-receptor.apk simvio-completo.apk --clobber

@@ -4,19 +4,38 @@ Projeto: `apps/android` (Kotlin + Jetpack Compose, Gradle próprio). `applicatio
 `br.com.simvio.receptor` (debug: `br.com.simvio.receptor.debug`); o pacote do código continua
 `app.simvio.receptor`. minSdk 26, targetSdk 36.
 
+## Duas versões (sabores do Gradle)
+
+| Versão | `applicationId` | O que faz | Distribuição |
+|---|---|---|---|
+| `play` | `br.com.simvio.receptor` | Só recebe (verificação) | Play Store (AAB) e `/downloads/simvio-receptor.apk` |
+| `completo` | `br.com.simvio.completo` | Recebe e **envia** SMS pedidos pela API (planos pagos) | Só APK: `/downloads/simvio-completo.apk`, botão no painel |
+
+O envio automático fica fora da versão da Play Store: a política de SMS da loja não aceita envio
+disparado por servidor. O código do envio mora só em `src/completo/` (serviço em primeiro plano com
+notificação fixa, consulta longa `GET /v1/devices/outbound`, envio pelo `SmsManager`, retorno de
+enviado/entregue por `POST /v1/devices/outbound/{id}/status` com repetição pelo WorkManager e
+religamento após reinício do aparelho). A versão `play` recebe um `Outbound` vazio.
+
+Envio ativo pede aparelho dedicado: na tomada, com internet, app de SMS padrão e sem otimização de
+bateria. O serviço segura a CPU acordada (wake lock) e envia uma mensagem a cada 3 s. O Android pode
+pedir confirmação ao passar de cerca de 30 SMS em 30 minutos; isso ainda precisa ser medido em
+aparelho real (ajuste por ADB: `settings put global sms_outgoing_check_max_count <n>`).
+
 ## Compilar
 
 ```bash
 cd apps/android
-./gradlew testDebugUnitTest assembleDebug     # APK de teste (assinado com chave debug local)
-./gradlew assembleRelease bundleRelease        # APK e AAB de release (R8)
+./gradlew testPlayDebugUnitTest assemblePlayDebug assembleCompletoDebug   # APKs de teste
+./gradlew assemblePlayRelease assembleCompletoRelease bundlePlayRelease    # release (R8)
 ```
 
-No GitHub, o workflow `android-apk.yml` gera os dois assinados: o APK vai para a release fixa
-`receptor` (link da página inicial) e o AAB da Play Store fica como artefato da execução por 30 dias.
-O `versionCode` é o número da execução do workflow.
+No GitHub, o workflow `android-apk.yml` roda sozinho a cada mudança em `apps/android/`: gera os dois
+APKs assinados, envia para a VPS em `/opt/simvio/downloads` (servidos pelo Nginx em `/downloads/`,
+com o SHA-256 ao lado) e guarda cópia na release `receptor` do GitHub. O AAB da Play Store fica como
+artefato da execução por 30 dias. O `versionCode` é o número da execução do workflow.
 
-Saídas: `app/build/outputs/apk/debug/app-debug.apk` e `app/build/outputs/apk/release/`.
+Saídas: `app/build/outputs/apk/{play,completo}/{debug,release}/`.
 
 ### Assinatura de release
 

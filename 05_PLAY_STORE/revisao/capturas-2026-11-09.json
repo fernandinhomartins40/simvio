@@ -1,0 +1,59 @@
+{
+  "captura": "App Android nativo, release assinado do GitHub, producao https://simvio.com.br/api; emulador com janela visivel; pt-BR; America/Sao_Paulo",
+  "capturas": [
+    {
+      "arquivo": "05_PLAY_STORE\\capturas-reais\\01-conectar.png",
+      "sha256": "b4bcfa2e421341d37bbe552dd115accff2ad15e0f3d166a28df65339708a3cb5",
+      "dimensoes": [
+        1080,
+        1920
+      ],
+      "bytes": 121641
+    },
+    {
+      "arquivo": "05_PLAY_STORE\\capturas-reais\\02-ativacao.png",
+      "sha256": "6aea433d7213944df111f83e3721389a25b28818b97c8dc40f0795096b480cbd",
+      "dimensoes": [
+        1080,
+        1920
+      ],
+      "bytes": 201461
+    },
+    {
+      "arquivo": "05_PLAY_STORE\\capturas-reais\\03-inicio-release.png",
+      "sha256": "8f0bfcfe29a5d446d2866e8a3cb4d9132ea454a9ec35e0e532df15b0571c0722",
+      "dimensoes": [
+        1080,
+        1920
+      ],
+      "bytes": 146917
+    },
+    {
+      "arquivo": "05_PLAY_STORE\\capturas-reais\\04-atividade-release.png",
+      "sha256": "b7557280f7d4d560e6d9c6bf9157229c9dd131032156980ad7a27e91526d4817",
+      "dimensoes": [
+        1080,
+        1920
+      ],
+      "bytes": 98382
+    },
+    {
+      "arquivo": "05_PLAY_STORE\\capturas-reais\\05-ajustes-release.png",
+      "sha256": "4443da5e5023ecb8c23c4b1c0a2a33237621692230d8384246971c0bd9c78ba4",
+      "dimensoes": [
+        1080,
+        1920
+      ],
+      "bytes": 113565
+    }
+  ],
+  "pareamento": true,
+  "validacao_linha": true,
+  "sms_console": true,
+  "numeros_ficticios": [
+    "+5511900000000",
+    "+5511900000001"
+  ],
+  "desconectado_pelo_app": true,
+  "arte": "Cinco geracoes ImageGen com os respectivos prints; raster original reaplicado proporcionalmente na interface"
+}

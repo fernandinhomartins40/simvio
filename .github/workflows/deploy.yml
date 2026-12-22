@@ -144,7 +144,7 @@ jobs:
 
       - name: Enviar arquivos para a VPS
         run: |
-          ssh "$TARGET" "mkdir -p $APP_DIR/deploy/nginx && chmod 700 $APP_DIR"
+          ssh "$TARGET" "mkdir -p $APP_DIR/deploy/nginx $APP_DIR/downloads && chmod 700 $APP_DIR && chmod 755 $APP_DIR/downloads"
           scp -q compose.yaml scripts/vps-deploy.sh "$TARGET:$APP_DIR/"
           scp -q deploy/nginx/simvio.conf.template "$TARGET:$APP_DIR/deploy/nginx/"
           scp -q simvio.env "$TARGET:$APP_DIR/.env"

@@ -22,9 +22,13 @@ import {
   listDeliveries,
   listDevices,
   listVerifications,
+  messageFilter,
+  messagesOverview,
   orgOverview,
+  panelMessage,
   redeliverWebhook,
   redirectUrl,
+  sendMessageAs,
   updateApplication,
   verificationFilter,
 } from "./panel.js";
@@ -152,6 +156,23 @@ function buildServer(agent: Agent) {
   );
 
   tool("consultar_verificacoes", "Consulta o histórico de verificações, com o telefone mascarado.", verificationFilter.shape, (args) => listVerifications(orgId, args));
+
+  tool(
+    "enviar_sms",
+    "Envia um SMS de verdade pelo chip de um aparelho com o app Simvio Completo aberto (só planos pagos). Use para testar o envio ativo; avise o usuário antes de enviar.",
+    { application_id: z.string().max(64), ambiente: environment.default("test"), ...panelMessage.shape },
+    async ({ application_id, ambiente, ...msg }) => {
+      assertAllowed(agent, ambiente);
+      return sendMessageAs(orgId, application_id, ambiente, msg);
+    },
+  );
+
+  tool(
+    "consultar_envios",
+    "Mostra se o envio ativo está liberado no plano, quantos aparelhos estão conectados para envio e o histórico de SMS enviados (telefone mascarado).",
+    messageFilter.shape,
+    (args) => messagesOverview(orgId, args),
+  );
 
   return server;
 }

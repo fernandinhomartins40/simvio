@@ -1,0 +1,23 @@
+﻿Aparelho desconectado pelo app; retorno à tela Conectar confirmado.
+Consulta tasklist: emulator.exe
+INFORMAÇÕES: nenhuma tarefa em execução correspondente aos critérios 
+especificados.
+Consulta tasklist: qemu-system-x86_64.exe
+INFORMAÇÕES: nenhuma tarefa em execução correspondente aos critérios 
+especificados.
+Consulta tasklist: qemu-system-x86_64-headless.exe
+INFORMAÇÕES: nenhuma tarefa em execução correspondente aos critérios 
+especificados.
+Consulta tasklist: adb.exe
+INFORMAÇÕES: nenhuma tarefa em execução correspondente aos critérios 
+especificados.
+Consulta tasklist: netsimd.exe
+INFORMAÇÕES: nenhuma tarefa em execução correspondente aos critérios 
+especificados.
+Consulta tasklist: crashpad_handler.exe
+INFORMAÇÕES: nenhuma tarefa em execução correspondente aos critérios 
+especificados.
+Navegadores automatizados:
+Nenhum identificado.
+PIDs próprios encerrados: 33424, 19532, 34136, 27936, 16756, além do auxiliar de encerramento associado ao PID 19532.
+Nenhum daemon Gradle ou servidor Python/Node foi iniciado. Navegadores normais, Docker e processos existentes foram preservados.

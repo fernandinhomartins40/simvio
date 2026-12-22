@@ -240,11 +240,12 @@ interface PlanRow {
   price_cents: number;
   max_live_applications: number;
   max_devices: number;
+  max_sms_per_hour: number;
   active: boolean;
   subscribers: number;
 }
 
-const EMPTY_PLAN = { code: "", name: "", price: "", apps: "1", devices: "1", active: "true" };
+const EMPTY_PLAN = { code: "", name: "", price: "", apps: "1", devices: "1", sms: "100", active: "true" };
 
 export function AdminPlans() {
   const plans = useResource<PlanRow[]>("/admin/plans");
@@ -266,7 +267,7 @@ export function AdminPlans() {
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-left text-[15px]">
           <thead className="border-b border-linha text-sm text-petroleo-soft">
-            <tr><th className="p-3 font-semibold">Plano</th><th className="p-3 font-semibold">Mensalidade</th><th className="p-3 font-semibold">Em produção</th><th className="p-3 font-semibold">Aparelhos</th><th className="p-3 font-semibold">Assinantes</th><th className="p-3 font-semibold">Situação</th><th className="p-3" /></tr>
+            <tr><th className="p-3 font-semibold">Plano</th><th className="p-3 font-semibold">Mensalidade</th><th className="p-3 font-semibold">Em produção</th><th className="p-3 font-semibold">Aparelhos</th><th className="p-3 font-semibold">SMS/hora</th><th className="p-3 font-semibold">Assinantes</th><th className="p-3 font-semibold">Situação</th><th className="p-3" /></tr>
           </thead>
           <tbody className="divide-y divide-linha">
             {plans.data?.map((p) => (
@@ -275,6 +276,7 @@ export function AdminPlans() {
                 <td className="p-3">{money(p.price_cents)}</td>
                 <td className="p-3">{p.max_live_applications}</td>
                 <td className="p-3">{p.max_devices}</td>
+                <td className="p-3">{p.max_sms_per_hour}</td>
                 <td className="p-3">{p.subscribers}</td>
                 <td className="p-3"><StatusBadge tone={p.active ? "ok" : "off"}>{p.active ? "Disponível" : "Desativado"}</StatusBadge></td>
                 <td className="p-3 text-right"><Button size="sm" variant="outline" onClick={() => setEditing(p)}>Editar</Button></td>
@@ -296,7 +298,7 @@ function PlanEditor({ target, onClose, onSaved }: { target: PlanRow | "new" | nu
     setF(
       target === "new"
         ? EMPTY_PLAN
-        : { code: target.code, name: target.name, price: (target.price_cents / 100).toFixed(2).replace(".", ","), apps: String(target.max_live_applications), devices: String(target.max_devices), active: String(target.active) },
+        : { code: target.code, name: target.name, price: (target.price_cents / 100).toFixed(2).replace(".", ","), apps: String(target.max_live_applications), devices: String(target.max_devices), sms: String(target.max_sms_per_hour), active: String(target.active) },
     );
   }, [target]);
   const set = (k: keyof typeof EMPTY_PLAN) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -304,7 +306,7 @@ function PlanEditor({ target, onClose, onSaved }: { target: PlanRow | "new" | nu
   const save = useAction(async () => {
     const cents = Math.round(Number(f.price.replace(/\./g, "").replace(",", ".")) * 100);
     if (!Number.isFinite(cents) || cents < 0) throw new Error("Digite a mensalidade em reais, como 79,00.");
-    const body = { name: f.name.trim(), price_cents: cents, max_live_applications: Number(f.apps), max_devices: Number(f.devices), active: f.active === "true" };
+    const body = { name: f.name.trim(), price_cents: cents, max_live_applications: Number(f.apps), max_devices: Number(f.devices), max_sms_per_hour: Number(f.sms), active: f.active === "true" };
     if (isNew) await post("/admin/plans", { code: f.code.trim(), ...body });
     else await panel(`/admin/plans/${f.code}`, { method: "PUT", body: JSON.stringify(body) });
     onSaved();
@@ -319,6 +321,7 @@ function PlanEditor({ target, onClose, onSaved }: { target: PlanRow | "new" | nu
         <Field label="Mensalidade (R$)" inputMode="decimal" value={f.price} onChange={set("price")} required />
         <Field label="Aplicações em produção" type="number" min={0} value={f.apps} onChange={set("apps")} required />
         <Field label="Aparelhos" type="number" min={0} value={f.devices} onChange={set("devices")} required />
+        <Field label="SMS por hora em cada aparelho" type="number" min={0} value={f.sms} onChange={set("sms")} hint="Envio ativo. Valores altos aumentam o risco de a operadora bloquear o chip." required />
         <SelectField label="Situação" value={f.active} onChange={set("active")}>
           <option value="true">Disponível para novos clientes</option>
           <option value="false">Desativado (assinantes atuais continuam)</option>

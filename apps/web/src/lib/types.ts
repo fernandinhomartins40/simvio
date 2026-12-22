@@ -66,6 +66,7 @@ export interface Device {
   status: "active" | "revoked";
   health: Health;
   last_seen_at: string | null;
+  outbound_connected: boolean;
   paired_at: string;
   diagnostics: Record<string, unknown> | null;
   line: { phone_number: string; status: LineStatus; verified_at: string | null } | null;
@@ -134,9 +135,9 @@ export interface Subscription {
   plan_code: string;
   plan_name: string;
   status: SubscriptionStatus;
-  limits: { live_applications: number; devices: number };
+  limits: { live_applications: number; devices: number; sms_per_hour: number };
   usage: { live_applications: number; devices: number };
-  plans: { code: string; name: string; price_cents: number; live_applications: number; devices: number }[];
+  plans: { code: string; name: string; price_cents: number; live_applications: number; devices: number; sms_per_hour: number }[];
   billing: {
     enabled: boolean;
     active: boolean;
@@ -154,4 +155,31 @@ export interface AuditRow {
   actor_type: string;
   target_type: string | null;
   created_at: string;
+}
+
+export type MessageStatus = "queued" | "dispatched" | "sent" | "delivered" | "failed";
+
+export interface MessageRow {
+  id: string;
+  status: MessageStatus;
+  to_masked: string;
+  device_id: string;
+  device_name: string;
+  application_id: string;
+  application_name: string;
+  environment: "test" | "live";
+  reference: string | null;
+  failure_reason: string | null;
+  created_at: string;
+  sent_at: string | null;
+  delivered_at: string | null;
+  failed_at: string | null;
+}
+
+export interface MessagesPage {
+  sending_enabled: boolean;
+  sms_per_hour: number;
+  connected_devices: number;
+  items: MessageRow[];
+  next_cursor: string | null;
 }

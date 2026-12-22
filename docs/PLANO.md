@@ -46,4 +46,4 @@ Nenhum aparelho Android conectado: recepção de SMS real fica como validação 
 
 ## Fora do escopo (PRD §4)
 
-iOS, WhatsApp/RCS, envio de SMS, checkout recorrente, KYC, login social, microsserviços, Kubernetes.
+iOS, WhatsApp/RCS, checkout recorrente, KYC, login social, microsserviços, Kubernetes.

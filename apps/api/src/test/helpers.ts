@@ -9,6 +9,7 @@ const TABLES = [
   "OutboxEvent",
   "WebhookEndpoint",
   "DeviceEvent",
+  "OutboundMessage",
   "IdempotencyRecord",
   "Verification",
   "PairingSession",
@@ -54,7 +55,7 @@ export async function createTenant(name = "Org"): Promise<Tenant> {
   });
   const plan = await prisma.plan.upsert({
     where: { code: "agencia" },
-    update: {},
+    update: { maxSmsPerHour: 300 },
     create: { code: "agencia", name: "Agência", priceCents: 39900, maxLiveApplications: 20, maxDevices: 5 },
   });
   await prisma.subscription.create({ data: { organizationId: org.id, planId: plan.id } });

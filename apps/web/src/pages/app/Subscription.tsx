@@ -164,6 +164,7 @@ export default function SubscriptionPage() {
                 <ul className="flex-1 space-y-1 text-[15px]">
                   <li>{p.live_applications} aplicação(ões) em produção</li>
                   <li>{p.devices} aparelho(s) receptor(es)</li>
+                  <li>Envio de até {p.sms_per_hour} SMS por hora por aparelho</li>
                   <li>Ambiente de teste incluído</li>
                 </ul>
                 {b.enabled && isOwner && !current && (

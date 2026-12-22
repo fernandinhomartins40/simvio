@@ -58,6 +58,7 @@ object EventSender {
         store.wipe()
         if (byServer) store.revokedNotice = true
         Work.cancelAll(ctx)
+        app.simvio.receptor.Outbound.stop(ctx)
     }
 
     private fun activityKind(outcome: String) = when (outcome) {

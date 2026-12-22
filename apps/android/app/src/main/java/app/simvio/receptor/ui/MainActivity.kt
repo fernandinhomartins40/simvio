@@ -56,6 +56,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         vm.refreshLocal()
         if (vm.paired) {
+            // Em primeiro plano o Android sempre deixa iniciar o envio ativo (no APK Completo).
+            app.simvio.receptor.Outbound.start(this)
             vm.sync()
             if (vm.line?.status == "pending_check" || vm.lineCheck != null) vm.startPollingLine()
         }
