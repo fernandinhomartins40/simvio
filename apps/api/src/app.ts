@@ -9,6 +9,7 @@ import { adminRoutes } from "./routes/admin.js";
 import { billingRoutes } from "./routes/billing.js";
 import { authRoutes } from "./routes/auth.js";
 import { deviceRoutes } from "./routes/device.js";
+import { fuseAdminRoutes } from "./routes/fuseAdmin.js";
 import { integrationRoutes } from "./routes/integration.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { invitationRoutes, panelRoutes } from "./routes/panel.js";
@@ -80,6 +81,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(adminRoutes);
   await app.register(mcpRoutes);
   await app.register(billingRoutes);
+  await app.register(fuseAdminRoutes);
 
   return app;
 }

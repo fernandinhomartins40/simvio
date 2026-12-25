@@ -35,6 +35,8 @@ const schema = z.object({
   ASAAS_API_KEY: z.string().optional(),
   ASAAS_API_URL: z.url().default("https://api.asaas.com/v3"),
   ASAAS_WEBHOOK_TOKEN: z.string().optional(),
+  // Conector do painel Fuse Control (/fuse-admin/v1). Vazia = desligado.
+  FUSE_ADMIN_KEY: z.string().optional().transform((v) => v || undefined).pipe(z.string().min(32).optional()),
   WORKER_POLL_MS: z.coerce.number().int().default(1000),
   LOG_LEVEL: z.string().default("info"),
 });

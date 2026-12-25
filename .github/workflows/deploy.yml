@@ -129,13 +129,14 @@ jobs:
           VELOMAIL_API_KEY: ${{ secrets.VELOMAIL_API_KEY }}
           ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
           ASAAS_WEBHOOK_TOKEN: ${{ secrets.ASAAS_WEBHOOK_TOKEN }}
+          FUSE_ADMIN_KEY: ${{ secrets.FUSE_ADMIN_KEY }}
         run: |
           umask 077
           {
             echo "COMPOSE_PROJECT_NAME=simvio"
             echo "SIMVIO_BIND_ADDRESS=127.0.0.1"
             for name in SIMVIO_PORT PUBLIC_BASE_URL SIMVIO_TRUSTED_PROXIES MAIL_FROM \
-                        POSTGRES_PASSWORD SIMVIO_ENCRYPTION_KEYS SIMVIO_HMAC_KEY SMTP_URL VELOMAIL_API_KEY; do
+                        POSTGRES_PASSWORD SIMVIO_ENCRYPTION_KEYS SIMVIO_HMAC_KEY SMTP_URL VELOMAIL_API_KEY FUSE_ADMIN_KEY; do
               printf '%s=%s\n' "$name" "${!name}"
             done
             # Aspas simples: a chave do Asaas começa com "$" e o Compose a leria como variável.
