@@ -12,7 +12,14 @@ import { deviceHealth, onlineSince } from "../modules/devices/health.js";
 import { revokeDevice } from "../modules/devices/service.js";
 import { cancelBilling } from "../modules/billing.js";
 import { getEntitlements } from "../modules/plans.js";
+import type { PanelSession } from "../modules/auth/service.js";
 import { assertOrigin, limit, requireSession, setSessionCookie } from "./panelAuth.js";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    fuseAdminUser?: PanelSession["user"];
+  }
+}
 
 /** Verificação em dois fatores vale por 12 horas na mesma sessão. */
 const MFA_WINDOW_MS = 12 * 3600 * 1000;
@@ -28,7 +35,9 @@ async function superAdmin(req: FastifyRequest) {
 }
 
 /** Toda rota administrativa exige superadmin com TOTP confirmado nesta sessão. */
-async function adminContext(req: FastifyRequest) {
+async function adminContext(req: FastifyRequest): Promise<{ user: PanelSession["user"] }> {
+  // Fuse Control: chamada assinada; a conta do superadmin foi definida em routes/fuseAdmin.ts.
+  if (req.fuseAdminUser) return { user: req.fuseAdminUser };
   const panel = await superAdmin(req);
   if (!panel.user.totpEnabledAt || !mfaFresh(panel.session.mfaVerifiedAt)) {
     throw new ApiError("forbidden", "Confirme o código do aplicativo autenticador para continuar.", {

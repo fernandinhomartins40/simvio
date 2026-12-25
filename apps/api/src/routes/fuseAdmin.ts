@@ -6,6 +6,7 @@ import { config } from "../config.js";
 import { prisma } from "../db.js";
 import { audit } from "../lib/audit.js";
 import { forgotPassword } from "../modules/auth/service.js";
+import { adminRoutes } from "./admin.js";
 
 /**
  * Conector Fuse Admin v1 (/fuse-admin/v1; público em /api/fuse-admin/v1): o painel Fuse Control lê contas,
@@ -111,7 +112,7 @@ export async function fuseAdminRoutes(app: FastifyInstance) {
         const want = signFuse(key, ts, req.method, req.url, raw.get(req) ?? "");
         const got = Buffer.from(String(req.headers["x-fuse-signature"] ?? ""));
         if (got.length !== want.length || !timingSafeEqual(got, Buffer.from(want))) throw new FuseError(401, "Assinatura inválida.");
-        if (req.method !== "POST") return;
+        if (req.method === "GET" || req.method === "HEAD") return;
         for (const [s, until] of used) if (until < now) used.delete(s);
         if (used.has(want)) throw new FuseError(401, "Chamada repetida.");
         used.set(want, Number(ts) + WINDOW_MS);
@@ -120,7 +121,7 @@ export async function fuseAdminRoutes(app: FastifyInstance) {
       inst.get("/capabilities", async () => ({
         version: "1",
         app: "simvio",
-        features: ["health", "metrics", "users", "actions", "pending", "billing"],
+        features: ["health", "metrics", "users", "actions", "pending", "billing", "super_admin"],
       }));
 
       inst.get("/health", async () => {
@@ -278,6 +279,24 @@ export async function fuseAdminRoutes(app: FastifyInstance) {
           .filter((s) => !req.query.status || s.status === req.query.status);
         return { subscriptions };
       });
+
+      /** Superadmin completo pelo painel: as mesmas rotas, regras, validações e auditoria de /v1/admin. */
+      await inst.register(
+        async (sub) => {
+          sub.setErrorHandler((err, req, reply) => {
+            if (err instanceof FuseError) return reply.code(err.status).send({ error: err.message });
+            return app.errorHandler(err, req, reply);
+          });
+          sub.addHook("preHandler", async (req) => {
+            const admin = await prisma.user.findFirst({ where: { isSuperAdmin: true }, orderBy: { createdAt: "asc" } });
+            if (!admin) throw new FuseError(503, "Nenhum superadmin no Simvio.");
+            req.fuseAdminUser = admin;
+            req.log.info({ fuse: { method: req.method, actor: String(req.headers["x-fuse-actor"] ?? "").slice(0, 100) } }, "fuse-admin: superadmin");
+          });
+          await adminRoutes(sub);
+        },
+        { prefix: "/internal" },
+      );
     },
     { prefix: "/fuse-admin/v1" },
   );

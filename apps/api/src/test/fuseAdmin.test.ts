@@ -14,7 +14,7 @@ let orgId = "";
 let seq = 0;
 const BASE = "/fuse-admin/v1";
 
-const call = (method: "GET" | "POST", path: string, body?: object, o: { key?: string; ts?: string } = {}) => {
+const call = (method: "GET" | "POST" | "PATCH", path: string, body?: object, o: { key?: string; ts?: string } = {}) => {
   const raw = body ? JSON.stringify(body) : "";
   const ts = o.ts ?? String(Date.now() + seq++);
   return app.inject({
@@ -55,6 +55,18 @@ describe("fuse-admin", () => {
     const body = { action: "unblock", reason: "x", actor: "y" };
     expect((await call("POST", `/users/${owner}/actions`, body, { ts })).statusCode).toBe(200);
     expect((await call("POST", `/users/${owner}/actions`, body, { ts })).statusCode).toBe(401);
+  });
+
+  it("superadmin: usa as rotas de /v1/admin só com assinatura, com a auditoria do app", async () => {
+    const root = await prisma.user.create({ data: { email: "root@simvio.dev", name: "Root", passwordHash: "x", isSuperAdmin: true } });
+    expect((await app.inject({ method: "GET", url: `${BASE}/internal/v1/admin/overview` })).statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: "/v1/admin/overview" })).statusCode).toBe(401);
+    expect((await call("GET", "/internal/v1/admin/overview")).json().organizations.total).toBe(1);
+    expect((await call("PATCH", `/internal/v1/admin/organizations/${orgId}`, { name: "Pelo painel" })).statusCode).toBe(200);
+    expect(await prisma.auditLog.findFirst({ where: { action: "admin.organization_renamed" } })).toMatchObject({ actorId: root.id });
+    const bad = await call("PATCH", `/internal/v1/admin/organizations/${orgId}`, { name: "" });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.body).not.toContain("Pedido recusado");
   });
 
   it("lista donos sem expor senha; superadmin fica de fora", async () => {
